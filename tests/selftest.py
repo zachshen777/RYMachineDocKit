@@ -144,13 +144,51 @@ br.preview([it1, it2], [br.Rule("replace", {"find": "a.txt", "replace": "same.tx
 check("重命名-批内冲突", it1.status == "ok" and it2.status == "conflict",
       f"{it1.status}/{it2.status}")
 
+# ---------- PDF 转图片 ----------
+from app.modules.pdf_to_image import logic as pi
+
+# 造 2 页测试 PDF
+pdf2 = os.path.join(tmp, "two_pages.pdf")
+d = fitz.open()
+d.new_page(width=595, height=842)
+d.new_page(width=595, height=842)
+d.save(pdf2)
+d.close()
+
+out_png = os.path.join(tmp, "imgout")
+pngs = pi.convert_pdf(pdf2, out_png, fmt="png", dpi=72)
+check("转图片-PNG全部页", len(pngs) == 2 and all(os.path.getsize(f) > 500 for f in pngs), str(pngs))
+check("转图片-PNG命名", os.path.basename(pngs[0]) == "two_pages_第001页.png")
+subset = pi.convert_pdf(pdf2, os.path.join(tmp, "imgout2"), fmt="jpg", dpi=72, pages_spec="2")
+check("转图片-页码范围+JPG", len(subset) == 1 and subset[0].endswith("two_pages_第002页.jpg")
+      and os.path.getsize(subset[0]) > 500, str(subset))
+try:
+    pi.parse_pages("9", 2)
+    check("转图片-页码越界", False)
+except ValueError:
+    check("转图片-页码越界", True)
+
+class _W:
+    def __init__(self):
+        class S:
+            def emit(self, p, m): pass
+        self.progress = S()
+
+batch_src = os.path.join(tmp, "batchpdf")
+os.makedirs(os.path.join(batch_src, "sub"), exist_ok=True)
+shutil.copy2(pdf2, os.path.join(batch_src, "a.pdf"))
+shutil.copy2(pdf2, os.path.join(batch_src, "sub", "b.pdf"))
+bres = pi.run_convert(_W(), [batch_src], os.path.join(tmp, "batchout"), "png", 72, "", 92, True)
+check("转图片-文件夹批量+子目录", bres.pdf_count == 2 and len(bres.files) == 4
+      and any("sub" in f for f in bres.files), str(bres.files))
+
 # ---------- UI 模块导入 ----------
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication
 app = QApplication.instance() or QApplication([])
 from app.ui.main_window import MainWindow
 w = MainWindow()
-check("UI-主窗口构建", w.stack.count() == 4)
+check("UI-主窗口构建", w.stack.count() == 5)
 
 print()
 print(f"结果：{ok} 通过 / {fail} 失败")

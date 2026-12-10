@@ -16,6 +16,7 @@ from ..modules.batch_rename.widget import BatchRenamePage
 from ..modules.file_classify.widget import FileClassifyPage
 from ..modules.pdf_edit.widget import PdfEditPage
 from ..modules.pdf_extract.widget import PdfExtractPage
+from ..modules.pdf_to_image.widget import PdfToImagePage
 from . import theme
 
 
@@ -32,6 +33,7 @@ def resource_path(rel: str) -> str:
 NAV_ITEMS = [
     ("pdf_extract", "PDF 提取", "按关键字定位取值，批量提取并导出 Excel"),
     ("pdf_edit", "PDF 编辑", "框选区域遮罩原文并重写新文字"),
+    ("pdf_to_image", "PDF 转图片", "PDF 页面批量渲染为 PNG / JPG，可设 DPI 与页码范围"),
     ("file_classify", "文件归类", "按套料图命名规则自动归类 PDF / 压缩包"),
     ("batch_rename", "批量重命名", "文件夹 / 文件批量改名，规则化预览后执行"),
 ]
@@ -67,6 +69,7 @@ class MainWindow(QMainWindow):
             page = {
                 "pdf_extract": PdfExtractPage,
                 "pdf_edit": PdfEditPage,
+                "pdf_to_image": PdfToImagePage,
                 "file_classify": FileClassifyPage,
                 "batch_rename": BatchRenamePage,
             }[key]()
